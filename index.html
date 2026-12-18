@@ -25,11 +25,16 @@
         #hero-title, #hero-desc, #hero-btns, #hero-eyebrow { transition-property: opacity, transform, filter; }
         .quote-line { will-change: opacity; transition: opacity 0.15s linear; }
         .section-divider { height: 1px; background: linear-gradient(to right, transparent, rgba(245,158,11,0.3), transparent); }
+        .dzial-shade { background: linear-gradient(0deg, rgba(3,7,13,.97), rgba(3,7,13,.74) 31%, rgba(3,7,13,.09) 66%); }
         .dzial-card .card-hint { transition: opacity 0.25s ease; opacity: 0; }
         .dzial-card:hover .card-hint { opacity: 1; }
         .dzial-card .card-inner { transition: transform 0.3s ease; }
         .dzial-card:hover .card-inner { transform: translateY(-4px); }
         input, textarea { color-scheme: dark; }
+        @media (max-aspect-ratio: 1/1) {
+            #hero-film[src] { object-fit: contain; object-position: center 10%; mask-image: linear-gradient(transparent, black 13%, black 31%, transparent 50%); }
+            #parallax-bg { background: linear-gradient(#090c11,#171820 45%,#090a0d); }
+        }
     </style>
 </head>
 <body class="antialiased bg-white text-black overflow-x-hidden">
@@ -76,9 +81,14 @@
     <!-- HERO -->
     <section class="relative h-screen flex items-center justify-center overflow-hidden z-0">
         <div id="parallax-bg" class="absolute inset-0 bg-black">
-            <img src="assets/images/header-catalog.png" alt="PLX Magazyn" class="object-cover w-full h-full opacity-70" style="object-position:50% 65%;">
+            <video id="hero-film" muted loop playsinline preload="none" aria-hidden="true"
+                   poster="assets/images/prolex-start.webp" class="object-cover w-full h-full opacity-70"></video>
             <div class="absolute inset-0 bg-gradient-to-b from-black/25 via-black/40 to-black/75"></div>
         </div>
+        <button id="hero-pause" type="button" aria-label="Wstrzymaj film w tle" hidden
+                class="absolute bottom-8 right-5 z-10 rounded-full border border-white/30 bg-black/40 text-white p-3 hover:border-brand-accent">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg>
+        </button>
         <div id="hero-text" class="relative z-10 text-center px-4 max-w-5xl mx-auto">
             <p id="hero-eyebrow" class="text-brand-accent text-xs sm:text-sm font-bold tracking-[0.25em] uppercase mb-5 opacity-0 translate-y-5 transition-all duration-700">
                 Hurtownia budowlana · od 1997 roku · Opole
@@ -157,8 +167,8 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[100ms] group relative h-[400px] overflow-hidden rounded-2xl bg-gray-900 flex items-center justify-center p-8 cursor-pointer">
-                    <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/85 z-10 group-hover:opacity-95 transition-opacity"></div>
-                    <div class="absolute inset-0 bg-gradient-to-br from-gray-700 to-gray-900 z-0 flex items-center justify-center"><span class="text-[10rem] opacity-8 select-none">🏭</span></div>
+                    <img src="assets/images/producenci.webp" style="object-position:18% center" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover">
+                    <div class="absolute inset-0 z-10 group-hover:opacity-95 transition-opacity" style="background:linear-gradient(180deg,rgba(6,14,24,.46),rgba(4,10,19,.78) 45%,rgba(3,8,15,.88))"></div>
                     <div class="relative z-20 w-full text-center transform group-hover:-translate-y-3 transition-transform duration-300">
                         <div class="inline-block px-3 py-1 bg-brand-accent/20 border border-brand-accent/40 text-brand-accent text-xs font-bold uppercase tracking-widest rounded-full mb-5">Producenci</div>
                         <h3 class="text-4xl font-black text-white mb-4 uppercase tracking-wide leading-tight">Dystrybuuj<br>z nami</h3>
@@ -167,8 +177,8 @@
                     </div>
                 </div>
                 <div class="reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[200ms] group relative h-[400px] overflow-hidden rounded-2xl bg-gray-900 flex items-center justify-center p-8 cursor-pointer">
-                    <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/85 z-10 group-hover:opacity-95 transition-opacity"></div>
-                    <div class="absolute inset-0 bg-gradient-to-br from-gray-600 to-gray-900 z-0 flex items-center justify-center"><span class="text-[10rem] opacity-8 select-none">🌍</span></div>
+                    <img src="assets/images/flota.webp" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover">
+                    <div class="absolute inset-0 z-10 group-hover:opacity-95 transition-opacity" style="background:linear-gradient(180deg,rgba(6,14,24,.46),rgba(4,10,19,.78) 45%,rgba(3,8,15,.88))"></div>
                     <div class="relative z-20 w-full text-center transform group-hover:-translate-y-3 transition-transform duration-300">
                         <div class="inline-block px-3 py-1 bg-brand-accent/20 border border-brand-accent/40 text-brand-accent text-xs font-bold uppercase tracking-widest rounded-full mb-5">Importerzy</div>
                         <h3 class="text-4xl font-black text-white mb-4 uppercase tracking-wide leading-tight">Zbyj swoje<br>produkty</h3>
@@ -198,8 +208,8 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <!-- każda karta -->
                 <a href="katalog.html?dzial=1" class="dzial-card reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[50ms] group relative h-72 overflow-hidden rounded-2xl flex items-end p-6 bg-gray-900">
-                    <div class="absolute inset-0 z-0 bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center"><span class="text-[7rem] opacity-10 select-none">🏗️</span></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-10"></div>
+                    <img class="absolute inset-0 w-full h-full object-cover" src="assets/images/kafel-budowlany.webp" alt="" loading="lazy">
+                    <div class="absolute inset-0 z-10 dzial-shade"></div>
                     <div class="card-inner relative z-20 w-full">
                         <p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-1">Dział I</p>
                         <h3 class="text-2xl font-black text-white">Budowlany</h3>
@@ -207,8 +217,8 @@
                     </div>
                 </a>
                 <a href="katalog.html?dzial=2" class="dzial-card reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[100ms] group relative h-72 overflow-hidden rounded-2xl flex items-end p-6 bg-gray-900">
-                    <div class="absolute inset-0 z-0 bg-gradient-to-br from-zinc-700 to-zinc-900 flex items-center justify-center"><span class="text-[7rem] opacity-10 select-none">🔩</span></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-10"></div>
+                    <img class="absolute inset-0 w-full h-full object-cover" src="assets/images/kafel-zamocowania.webp" alt="" loading="lazy">
+                    <div class="absolute inset-0 z-10 dzial-shade"></div>
                     <div class="card-inner relative z-20 w-full">
                         <p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-1">Dział II</p>
                         <h3 class="text-2xl font-black text-white">Zamocowania</h3>
@@ -216,8 +226,8 @@
                     </div>
                 </a>
                 <a href="katalog.html?dzial=3" class="dzial-card reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[150ms] group relative h-72 overflow-hidden rounded-2xl flex items-end p-6 bg-gray-900">
-                    <div class="absolute inset-0 z-0 bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center"><span class="text-[7rem] opacity-10 select-none">💨</span></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-10"></div>
+                    <img class="absolute inset-0 w-full h-full object-cover" src="assets/images/kafel-wentylacja.webp" alt="" loading="lazy">
+                    <div class="absolute inset-0 z-10 dzial-shade"></div>
                     <div class="card-inner relative z-20 w-full">
                         <p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-1">Dział III</p>
                         <h3 class="text-2xl font-black text-white">Wentylacja</h3>
@@ -225,8 +235,8 @@
                     </div>
                 </a>
                 <a href="katalog.html?dzial=4" class="dzial-card reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[200ms] group relative h-72 overflow-hidden rounded-2xl flex items-end p-6 bg-gray-900">
-                    <div class="absolute inset-0 z-0 bg-gradient-to-br from-blue-900 to-slate-900 flex items-center justify-center"><span class="text-[7rem] opacity-10 select-none">🔧</span></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-10"></div>
+                    <img class="absolute inset-0 w-full h-full object-cover" src="assets/images/kafel-hydraulika.webp" alt="" loading="lazy">
+                    <div class="absolute inset-0 z-10 dzial-shade"></div>
                     <div class="card-inner relative z-20 w-full">
                         <p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-1">Dział IV</p>
                         <h3 class="text-2xl font-black text-white">Hydraulika</h3>
@@ -234,8 +244,8 @@
                     </div>
                 </a>
                 <a href="katalog.html?dzial=5" class="dzial-card reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[250ms] group relative h-72 overflow-hidden rounded-2xl flex items-end p-6 bg-gray-900">
-                    <div class="absolute inset-0 z-0 bg-gradient-to-br from-yellow-900 to-gray-900 flex items-center justify-center"><span class="text-[7rem] opacity-10 select-none">⚡</span></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-10"></div>
+                    <img class="absolute inset-0 w-full h-full object-cover" src="assets/images/kafel-elektryka.webp" alt="" loading="lazy">
+                    <div class="absolute inset-0 z-10 dzial-shade"></div>
                     <div class="card-inner relative z-20 w-full">
                         <p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-1">Dział V</p>
                         <h3 class="text-2xl font-black text-white">Elektryka</h3>
@@ -243,8 +253,8 @@
                     </div>
                 </a>
                 <a href="katalog.html?dzial=6" class="dzial-card reveal-item opacity-0 translate-y-10 transition-all duration-700 delay-[300ms] group relative h-72 overflow-hidden rounded-2xl flex items-end p-6 bg-gray-900">
-                    <div class="absolute inset-0 z-0 bg-gradient-to-br from-green-900 to-gray-900 flex items-center justify-center"><span class="text-[7rem] opacity-10 select-none">🌿</span></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-10"></div>
+                    <img class="absolute inset-0 w-full h-full object-cover" src="assets/images/kafel-ogrod.webp" alt="" loading="lazy">
+                    <div class="absolute inset-0 z-10 dzial-shade"></div>
                     <div class="card-inner relative z-20 w-full">
                         <p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-1">Dział VI</p>
                         <h3 class="text-2xl font-black text-white">Ogród</h3>
@@ -369,6 +379,42 @@
     </footer>
 
     <script>
+        // Film w tle
+        const film = document.getElementById('hero-film');
+        const toggle = document.getElementById('hero-pause');
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        let stopped = false;
+        const fallback = () => {
+            toggle.hidden = true;
+            film.removeAttribute('src');
+            film.poster = 'assets/images/header-catalog.png';
+            film.load();
+        };
+        const playback = () => {
+            if (motion.matches || navigator.connection?.saveData) return fallback();
+            film.poster = 'assets/images/prolex-start.webp';
+            if (!film.hasAttribute('src')) film.src = 'assets/marki-plx.mp4';
+            if (!stopped) film.play().catch(e => { if (e.name !== 'AbortError') fallback(); });
+        };
+        film.addEventListener('error', () => { if (film.hasAttribute('src')) fallback(); });
+        film.addEventListener('playing', () => { toggle.hidden = false; });
+        const updateToggle = () => {
+            toggle.setAttribute('aria-label', stopped ? 'Wznów film w tle' : 'Wstrzymaj film w tle');
+            toggle.querySelector('path').setAttribute('d', stopped ? 'M3 1l11 7-11 7z' : 'M3 2h3v12H3zm7 0h3v12h-3z');
+        };
+        toggle.addEventListener('click', () => {
+            stopped = !film.paused;
+            if (stopped) film.pause();
+            else playback();
+            updateToggle();
+        });
+        motion.addEventListener('change', () => {
+            stopped = false;
+            updateToggle();
+            playback();
+        });
+        playback();
+
         // SCROLL
         window.addEventListener('scroll', function () {
             const sy = window.scrollY;
