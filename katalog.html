@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PLX — Katalog Produktów</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="assets/inter.css" rel="stylesheet">
+    <script src="assets/tailwind.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -122,6 +122,7 @@
                 <div class="py-2" id="category-menu">
                     <!-- Generowane przez JS -->
                 </div>
+                <a href="ksiazka.html" class="block text-sm font-bold px-5 py-4 border-t border-gray-100 hover:text-brand-accent">Katalog książkowy →</a>
             </div>
         </aside>
 
@@ -156,6 +157,7 @@
         </div>
     </div>
 
+    <script src="baza.js"></script>
     <script src="produkty.js"></script>
     <script>
         // ── DANE KATEGORII ──────────────────────────────────────────────────
@@ -165,7 +167,8 @@
             { id: 3, label: 'III. Wentylacja',    podkategorie: ['30. Kratki, osłony, maskownice','31. Piece i akcesoria kominiarskie','32. Rury spiro, kanały','33. Wentylatory, grzejniki, rekuperacja'] },
             { id: 4, label: 'IV. Hydraulika',     podkategorie: ['34. Rury i kształtki PPRC i HDPE','35. Kształtki żeliwne, mosiężne','36. PEX i zawory do wody','37. Baterie i akcesoria','38. Wodomierze, pompy, drenaże','39. Zawory grzejnikowe','40. Uszczelki, zestawy naprawcze','41. Kanalizacja i szambo'] },
             { id: 5, label: 'V. Elektryka',       podkategorie: ['42. Przedłużacze','43. Wtyczki i rozgałęźniki','44. Rozdzielnice','45. Źródła światła i baterie','46. Przewody i uchwyty kablowe','47. Rury, puszki, złączki','48. Akcesoria elektryczne','49. Systemy odgromowe','50. Gniazdka i włączniki'] },
-            { id: 6, label: 'VI. Ogród',          podkategorie: ['51. Podlewanie i nawadnianie','52. Łopaty, grabie, miotły','53. Żyłki, oleje, kosy, sekatory','54. Agrowłókniny, siatki','55. Obejmy, kosze, odstraszacze','56. Donice i akcesoria IBC','57. Chemia basenowa','58. FISKARS','59. BROS','60. BIOPON','61. Pielęgnacja pupili'] },
+            { id: 6, label: 'VI. Ogród',          podkategorie: ['51. Podlewanie i nawadnianie','52. Łopaty, grabie, miotły','53. Żyłki, oleje, kosy, sekatory','54. Agrowłókniny, siatki','55. Obejmy, kosze, odstraszacze','56. Opryskiwacze i akcesoria IBC','57. Chemia basenowa','58. FISKARS','59. BROS','60. BIOPON','61. Pielęgnacja pupili'] },
+            {id: 7,label:'Ekspozycja',podkategorie:['62. Ekspozycja']},
         ];
 
         let activeCategoryId = null;
@@ -230,55 +233,74 @@
         }
 
         // ── BUDUJ KARTY PRODUKTÓW ───────────────────────────────────────────
+        const escapeText = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+        const clean = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').replace(/[^a-z0-9]/g,'');
+        const byId = new Map(produktyBaza.map(p=>[p.id,p]));
+        const catalog = towary.map(([,codes,file,scan,,old])=>{
+            const prod=byId.get(old || file.slice(3,9));
+            const search=[prod.nazwa,...codes,...prod.tabelaWiersze.flat()].map(value=>clean(String(value))).join(' ');
+            return {...prod,scan,file,codes,search};
+        });
+        let matches=[],shown=0;
+        const more=document.createElement('button');
+        more.className='block mx-auto my-6 px-6 py-3 bg-gray-900 hover:bg-brand-accent text-white hover:text-black rounded-xl text-sm font-bold transition-all';
+        more.textContent='Pokaż więcej';
+        document.getElementById('products-grid').after(more);
+        more.onclick=buildProducts;
+        const observer=new IntersectionObserver(entries=>{
+            for(const e of entries)if(e.isIntersecting){
+                e.target.classList.remove('opacity-0','translate-y-8');
+                e.target.classList.add('opacity-100','translate-y-0');
+                observer.unobserve(e.target);
+            }
+        });
         function buildProducts() {
             const grid = document.getElementById('products-grid');
-            grid.innerHTML = produktyBaza.map((prod, i) => `
+            const part=matches.slice(shown,shown+48);
+            grid.insertAdjacentHTML('beforeend',part.map((prod, i) => `
                 <div class="product-card reveal-item opacity-0 translate-y-8 bg-white border border-gray-200/80 rounded-2xl overflow-hidden flex flex-col shadow-sm cursor-pointer"
                      data-category="${prod.dzial}"
                      data-subcategory="${prod.podkategoria || ''}"
-                     data-search="${(prod.nazwa + ' ' + prod.tabelaWiersze.map(r=>r.join(' ')).join(' ')).toLowerCase()}"
-                     style="transition-delay:${i * 40}ms"
+
+                     style="transition-delay:${(i%6) * 40}ms"
                      onclick="openModal('${prod.id}')">
                     <!-- Zdjęcie -->
                     <div class="relative h-52 bg-[#f7f7f5] flex items-center justify-center p-5 overflow-hidden">
                         ${prod.badge ? `<div class="absolute top-3 left-3 bg-brand-accent text-black text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-sm shadow-md z-10">${prod.badge}</div>` : ''}
-                        <img class="product-img w-full h-full object-contain mix-blend-multiply" src="${prod.zdjecie}" alt="${prod.nazwa}" loading="lazy">
+                        <img class="product-img w-full h-full object-contain mix-blend-multiply" src="${prod.zdjecie}" alt="${escapeText(prod.nazwa)}" loading="lazy">
                         <div class="absolute top-3 right-3 bg-white border border-gray-200 text-gray-500 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm z-10">${prod.wariantyTekst}</div>
                         ${prod.gabaryt ? `<img src="assets/images/gabaryt.png" alt="Gabaryt" class="absolute bottom-3 right-3 w-9 h-auto opacity-80 mix-blend-multiply z-10" title="Przesyłka gabarytowa">` : ''}
                     </div>
                     <!-- Info -->
                     <div class="p-5 flex-1 flex flex-col">
-                        <h3 class="text-base font-black text-gray-900 leading-snug mb-4 flex-1">${prod.nazwa}</h3>
+                        <h3 class="text-base font-black text-gray-900 leading-snug mb-4 flex-1">${escapeText(prod.nazwa)}</h3>
                         <button class="w-full py-2.5 bg-gray-900 hover:bg-brand-accent text-white hover:text-black rounded-xl text-sm font-bold transition-all duration-200">
                             Rozmiary i kody →
                         </button>
                     </div>
                 </div>
-            `).join('');
+            `).join(''));
+            for(const card of Array.from(grid.children).slice(shown))observer.observe(card);
+            shown+=part.length;
+            more.hidden=shown>=matches.length;
+            more.style.display=more.hidden?'none':'block';
         }
 
-        // ── FILTROWANIE ─────────────────────────────────────────────────────
         function filterProducts() {
-            const term = (document.getElementById('catalog-search').value || '').toLowerCase().trim();
-            const cards = document.querySelectorAll('.product-card');
-            let visible = 0;
-
-            cards.forEach(card => {
-                const catMatch = activeCategoryId ? parseInt(card.dataset.category) === activeCategoryId : true;
-                const subMatch = activeSubcategoryId ? parseInt(card.dataset.subcategory) === activeSubcategoryId : true;
-                const searchWords = term.split(' ').filter(w => w.length > 0);
-                const textMatch = searchWords.length === 0 ? true : searchWords.every(word => card.dataset.search.includes(word));
-                const show = catMatch && subMatch && textMatch;
-                card.style.display = show ? 'flex' : 'none';
-                if (show) visible++;
-            });
-
-            document.getElementById('no-results').classList.toggle('hidden', visible > 0);
+            const words=document.getElementById('catalog-search').value.split(/\s+/).map(clean).filter(Boolean);
+            matches=catalog.filter(p=>(!activeCategoryId || p.dzial===activeCategoryId)
+                && (!activeSubcategoryId || p.podkategoria===activeSubcategoryId)
+                && words.every(w=>p.search.includes(w)||clean(grupy[p.podkategoria-1])===w));
+            observer.disconnect();
+            shown=0;
+            document.getElementById('products-grid').replaceChildren();
+            buildProducts();
+            document.getElementById('no-results').classList.toggle('hidden', matches.length>0);
         }
 
         // ── MODAL ───────────────────────────────────────────────────────────
         function openModal(prodId) {
-            const prod = produktyBaza.find(p => p.id === prodId);
+            const prod = catalog.find(p => p.id === prodId);
             if (!prod) return;
 
             const badgeHtml = prod.badge ? `<span class="inline-block bg-brand-accent text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm ml-2 align-middle">${prod.badge}</span>` : '';
@@ -293,15 +315,15 @@
             `).join('');
 
             const headers = prod.tabelaNaglowki.map((h, i) =>
-                `<th class="px-5 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider ${i>0?'text-center':''}">${h}</th>`
+                `<th class="px-5 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider ${i>0?'text-center':''}">${escapeText(h)}</th>`
             ).join('');
 
             const rows = prod.tabelaWiersze.map(row => {
                 if (row[1] === '') {
-                    return `<tr><td colspan="2" class="px-5 py-2 text-center text-xs font-black text-amber-600 uppercase tracking-wider bg-amber-50 border-y border-amber-100">${row[0]}</td></tr>`;
+                    return `<tr><td colspan="${prod.tabelaNaglowki.length}" class="px-5 py-2 text-center text-xs font-black text-amber-600 uppercase tracking-wider bg-amber-50 border-y border-amber-100">${escapeText(row[0])}</td></tr>`;
                 }
                 return `<tr class="hover:bg-gray-50 transition-colors">
-                    ${row.map((cell, i) => `<td class="px-5 py-3 text-sm ${i===0?'font-semibold text-gray-900':'text-center text-gray-600'} border-b border-gray-50">${cell}</td>`).join('')}
+                    ${row.map((cell, i) => `<td class="px-5 py-3 text-sm ${i===0?'font-semibold text-gray-900':'text-center text-gray-600'} border-b border-gray-50">${escapeText(cell)}</td>`).join('')}
                 </tr>`;
             }).join('');
 
@@ -309,8 +331,9 @@
             const gabarytHtml = prod.gabaryt ? `<div class="mt-4 flex items-center gap-3 text-red-600 font-bold text-xs uppercase tracking-wider bg-red-50 p-3 rounded-xl border border-red-100 w-max"><img src="assets/images/gabaryt.png" alt="Gabaryt" class="h-8 w-auto mix-blend-multiply"><span>Przesyłka gabarytowa</span></div>` : '';
 
             document.getElementById('modal-body').innerHTML = `
-                <ul class="space-y-2 mb-6">${punkty}</ul>
-                <div class="rounded-xl overflow-hidden border border-gray-200 shadow-sm">
+                <img class="w-full h-52 object-contain mb-6" src="assets/produkty/${prod.file}.png" alt="${escapeText(prod.nazwa)}">
+                <ul class="space-y-2 mb-6">${punkty}</ul>
+                <div class="rounded-xl overflow-x-auto border border-gray-200 shadow-sm">
                     <table class="w-full text-left">
                         <thead class="bg-gray-50 border-b border-gray-200"><tr>${headers}</tr></thead>
                         <tbody>${rows}</tbody>
@@ -320,6 +343,11 @@
                 ${gabarytHtml}
             `;
 
+            const body=document.getElementById('modal-body');
+            body.insertAdjacentHTML('beforeend',`
+                <a class="block text-sm font-bold mt-4" href="ksiazka.html?s=${prod.scan}">Katalog książkowy – strona ${prod.scan-13} →</a>
+                <a class="block text-sm font-bold mt-4" target="_blank" href="assets/produkty/${prod.file}.png">Otwórz zdjęcie →</a>`);
+            body.scrollTop=0;
             const backdrop = document.getElementById('modal-backdrop');
             const box = document.getElementById('modal-box');
             backdrop.classList.remove('hidden');
@@ -353,7 +381,22 @@
 
         // ── INIT ─────────────────────────────────────────────────────────────
         buildSidebar();
-        buildProducts();
+        const url=new URLSearchParams(location.search);
+        const scan=Number(url.get('skan'));
+        const group=Number(url.get('grupa'));
+        document.getElementById('catalog-search').value=url.get('q')||'';
+        const chosen=document.querySelector('.cat-toggle[data-id="'+Number(url.get('dzial'))+'"]');
+        if(chosen)chosen.click();
+        else filterProducts();
+        if(group)document.querySelector('.sub-cat-btn[data-sub-id="'+group+'"]')?.click();
+        if(scan){
+            matches=catalog.filter(p=>p.scan===scan);
+            shown=0;
+            document.getElementById('products-grid').replaceChildren();
+            buildProducts();
+        }
+        const direct=catalog.find(p=>p.file.slice(3,9)===url.get('produkt'));
+        if(direct)openModal(direct.id);
 
         document.getElementById('catalog-search').addEventListener('input', filterProducts);
 
@@ -369,20 +412,6 @@
             setTimeout(() => {
                 if (pre) { pre.classList.add('opacity-0'); setTimeout(() => pre.style.display='none', 400); }
             }, 60);
-        });
-
-        // INTERSECTION OBSERVER — reveal cards
-        document.addEventListener('DOMContentLoaded', function () {
-            const obs = new IntersectionObserver((entries, o) => {
-                entries.forEach(e => {
-                    if (e.isIntersecting) {
-                        e.target.classList.remove('opacity-0', 'translate-y-8');
-                        e.target.classList.add('opacity-100', 'translate-y-0');
-                        o.unobserve(e.target);
-                    }
-                });
-            }, { threshold: 0.08 });
-            document.querySelectorAll('.reveal-item').forEach(el => obs.observe(el));
         });
 
         // MOBILE MENU
