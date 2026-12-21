@@ -1,6 +1,6 @@
 # PLX Grupa
 
-Otwórz `index.html` w przeglądarce. Strona działa bez instalowania pakietów. Pliki do publikacji są w `PLX-www.zip`. Rozpakuj zawartość na serwerze statycznym z HTTPS, zachowując katalogi i nazwy plików. Ustaw `index.html` jako dokument startowy. Folder roboczy `.work` zawiera kopie pierwotnych plików, materiały źródłowe, narzędzia i testy. Nie należy go publikować.
+Otwórz `index.html` w przeglądarce. Strona działa bez instalowania pakietów. Pliki do publikacji są w `PLX-www.zip`. Panel wymaga HTTPS i PHP 8.2+ z prywatnym katalogiem na dane. Instrukcja wdrożenia znajduje się w [INSTRUKCJA-FTP.md](INSTRUKCJA-FTP.md). Do testu lokalnego użyj Uruchom-panel.cmd z paczką ZIP obok. Ustaw `index.html` jako dokument startowy. Folder roboczy `.work` zawiera kopie pierwotnych plików, materiały źródłowe, narzędzia i testy. Nie należy go publikować.
 
 ## Katalog
 

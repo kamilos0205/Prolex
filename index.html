@@ -377,6 +377,8 @@
             </div>
         </div>
     </footer>
+<script src="cms.js" data-page="home"></script><script src="site.js"></script><script>PLX.settings()</script>
+<script>PLX.home()</script>
 
     <script>
         // Film w tle
@@ -392,8 +394,8 @@
         };
         const playback = () => {
             if (motion.matches || navigator.connection?.saveData) return fallback();
-            film.poster = 'assets/images/prolex-start.webp';
-            if (!film.hasAttribute('src')) film.src = 'assets/marki-plx.mp4';
+            film.poster = PLX.media(PLX.data.home?.pic1,'assets/images/prolex-start.webp');
+            if (!film.hasAttribute('src')) film.src = PLX.media(PLX.data.home?.pic0,'assets/marki-plx.mp4');
             if (!stopped) film.play().catch(e => { if (e.name !== 'AbortError') fallback(); });
         };
         film.addEventListener('error', () => { if (film.hasAttribute('src')) fallback(); });

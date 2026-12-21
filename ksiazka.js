@@ -19,8 +19,8 @@ function resize(n){
 }
 function go(n,update=true){
   page=Math.min(490,Math.max(1,parseInt(n)||1));
-  jump.value=page;scan.src='assets/ksiazka/'+page+'.jpg';scan.alt='Katalog PLX – '+label(page);
-  $('#download').href=scan.src;$('#download').download='PLX-skan-'+page+'.jpg';
+  jump.value=page;scan.src=PLX.media(PLX.data['scan:'+page]?.file,'assets/ksiazka/'+page+'.jpg');scan.alt='Katalog PLX – '+label(page);
+  $('#download').href=scan.src;$('#download').download='PLX-skan-'+page+'.'+(PLX.data['scan:'+page]?.file?.split('.').pop()||'jpg');
   $('#prev').disabled=page===1;$('#next').disabled=page===490;
   $('#printed').textContent=label(page);
   $('#readerLink').innerHTML=towary.some(p=>p[3]===page)?`<a class="link" href="katalog.html?skan=${page}">Produkty z tej strony ${icon('arrow-right')}</a>`:'';

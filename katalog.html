@@ -158,21 +158,19 @@
     </div>
 
     <script src="baza.js"></script>
-    <script src="produkty.js"></script>
+    <script src="produkty.js"></script><script src="dzialy.js"></script><script src="cms.js" data-page="catalog"></script><script src="site.js"></script><script>PLX.settings()</script>
+
     <script>
         // ── DANE KATEGORII ──────────────────────────────────────────────────
-        const kategorie = [
-            { id: 1, label: 'I. Dział Budowlany', podkategorie: ['1. Drabiny','2. Szpachle, kielnie, pace','3. Narzędzia ścierne','4. Wiertła i narzędzia tnące','5. Młotki, przecinaki, łomy','6. Klucze, szczypce, wkrętaki','7. Dział mierniczy','8. Poziomnice','9. Narzędzia do łączenia','10. Węże techniczne i akcesoria','11. Folie, siatki, tektura, Big Bag','12. Taśmy, uszczelki, moskitiery','13. Artykuły malarskie, wiadra','14. Rusztowania, taczki, koła','15. Wełna i ościeżnice','16. Klamki, kłódki, skrzynki','17. Chemia budowlana','18. Artykuły BHP','19. Garaż i gosp. domowe','20. Elektronarzędzia'] },
-            { id: 2, label: 'II. Zamocowania',    podkategorie: ['21. Gwoździe','22. Nakrętki, podkładki, śruby','23. Kołki, nity, wkręty, kotwy','24. Kątowniki, podstawy słupa','25. Zasuwy, zawiasy, uchwyty','26. Sucha zabudowa','27. Poziomowanie płytek','28. Odbojniki, zaślepki','29. Pasy, łańcuchy, liny'] },
-            { id: 3, label: 'III. Wentylacja',    podkategorie: ['30. Kratki, osłony, maskownice','31. Piece i akcesoria kominiarskie','32. Rury spiro, kanały','33. Wentylatory, grzejniki, rekuperacja'] },
-            { id: 4, label: 'IV. Hydraulika',     podkategorie: ['34. Rury i kształtki PPRC i HDPE','35. Kształtki żeliwne, mosiężne','36. PEX i zawory do wody','37. Baterie i akcesoria','38. Wodomierze, pompy, drenaże','39. Zawory grzejnikowe','40. Uszczelki, zestawy naprawcze','41. Kanalizacja i szambo'] },
-            { id: 5, label: 'V. Elektryka',       podkategorie: ['42. Przedłużacze','43. Wtyczki i rozgałęźniki','44. Rozdzielnice','45. Źródła światła i baterie','46. Przewody i uchwyty kablowe','47. Rury, puszki, złączki','48. Akcesoria elektryczne','49. Systemy odgromowe','50. Gniazdka i włączniki'] },
-            { id: 6, label: 'VI. Ogród',          podkategorie: ['51. Podlewanie i nawadnianie','52. Łopaty, grabie, miotły','53. Żyłki, oleje, kosy, sekatory','54. Agrowłókniny, siatki','55. Obejmy, kosze, odstraszacze','56. Opryskiwacze i akcesoria IBC','57. Chemia basenowa','58. FISKARS','59. BROS','60. BIOPON','61. Pielęgnacja pupili'] },
-            {id: 7,label:'Ekspozycja',podkategorie:['62. Ekspozycja']},
-        ];
-
+        const kategorie=(PLX.data.groups||dzialyPLX).map(d=>({id:Number(d.id),label:PLX.esc(d.label),podkategorie:d.podkategorie.map(PLX.esc)}));
+        const editing=!!window.PLX_EDIT;
+        if(editing){
+            document.querySelectorAll('header,nav,#navbar,#preloader').forEach(el=>el.style.display='none');
+            document.querySelector('main').style.padding='16px';
+            document.querySelector('aside a[href="ksiazka.html"]').remove();
+        }
         let activeCategoryId = null;
-        let activeSubcategoryId = null;
+        let activeSubcategoryId = null; window.currentCategory=()=>[activeCategoryId,activeSubcategoryId];
 
         // ── BUDUJ SIDEBAR ───────────────────────────────────────────────────
         function buildSidebar() {
@@ -235,12 +233,16 @@
         // ── BUDUJ KARTY PRODUKTÓW ───────────────────────────────────────────
         const escapeText = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
         const clean = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l').replace(/[^a-z0-9]/g,'');
-        const byId = new Map(produktyBaza.map(p=>[p.id,p]));
-        const catalog = towary.map(([,codes,file,scan,,old])=>{
-            const prod=byId.get(old || file.slice(3,9));
-            const search=[prod.nazwa,...codes,...prod.tabelaWiersze.flat()].map(value=>clean(String(value))).join(' ');
-            return {...prod,scan,file,codes,search};
+        const catalog=PLX.merge(PLX.data,editing).map(prod=>{
+            const badges=prod.labels||[prod.badge,prod.badge2].filter(Boolean);
+            const search=[prod.nazwa,...badges,prod.gabaryt ? 'przesyłka gabarytowa' : '',...prod.codes,...prod.tabelaWiersze.flat()].map(value=>clean(String(value))).join(' ');
+            return {...prod,search,badges};
         });
+        function toolsFor(prod){
+            if(!editing)return '';
+            const actions=[['edit','Edytuj'],['copy','Duplikuj'],['hide',prod.hidden?'Pokaż':'Ukryj'],['delete','Usuń']];
+            return '<div style="padding:0 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:6px">'+actions.map(([key,label])=>`<button style="border:1px solid #e1e4ea;border-radius:9px;padding:8px;font-size:12px;font-weight:700;color:${key==='delete'?'#bf263c':'#152035'};background:${key==='edit'?'#ffb114':'#fff'}" onclick="event.stopPropagation();parent.PLX_ACTION('${key}','${prod.id}')">${label}</button>`).join('')+'</div>';
+        }
         let matches=[],shown=0;
         const more=document.createElement('button');
         more.className='block mx-auto my-6 px-6 py-3 bg-gray-900 hover:bg-brand-accent text-white hover:text-black rounded-xl text-sm font-bold transition-all';
@@ -266,18 +268,19 @@
                      onclick="openModal('${prod.id}')">
                     <!-- Zdjęcie -->
                     <div class="relative h-52 bg-[#f7f7f5] flex items-center justify-center p-5 overflow-hidden">
-                        ${prod.badge ? `<div class="absolute top-3 left-3 bg-brand-accent text-black text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-sm shadow-md z-10">${prod.badge}</div>` : ''}
+                        ${prod.badges.length ? `<div class="absolute top-3 left-3 flex flex-col items-start gap-1 z-10" style="max-width:calc(100% - 122px)">${prod.badges.map(label=>`<span class="bg-brand-accent text-black text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-sm shadow-md">${escapeText(label)}</span>`).join('')}</div>` : ''}
                         <img class="product-img w-full h-full object-contain mix-blend-multiply" src="${prod.zdjecie}" alt="${escapeText(prod.nazwa)}" loading="lazy">
-                        <div class="absolute top-3 right-3 bg-white border border-gray-200 text-gray-500 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm z-10">${prod.wariantyTekst}</div>
+                        <div class="absolute top-3 right-3 bg-white border border-gray-200 text-gray-500 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm z-10">${escapeText(prod.wariantyTekst)}</div>
                         ${prod.gabaryt ? `<img src="assets/images/gabaryt.png" alt="Gabaryt" class="absolute bottom-3 right-3 w-9 h-auto opacity-80 mix-blend-multiply z-10" title="Przesyłka gabarytowa">` : ''}
                     </div>
                     <!-- Info -->
                     <div class="p-5 flex-1 flex flex-col">
-                        <h3 class="text-base font-black text-gray-900 leading-snug mb-4 flex-1">${escapeText(prod.nazwa)}</h3>
+                        <h3 class="text-base font-black text-gray-900 leading-snug mb-4 flex-1">${editing&&prod.hidden?'[Ukryty] ':''}${escapeText(prod.nazwa)}</h3>
                         <button class="w-full py-2.5 bg-gray-900 hover:bg-brand-accent text-white hover:text-black rounded-xl text-sm font-bold transition-all duration-200">
                             Rozmiary i kody →
                         </button>
                     </div>
+                    ${toolsFor(prod)}
                 </div>
             `).join(''));
             for(const card of Array.from(grid.children).slice(shown))observer.observe(card);
@@ -290,7 +293,7 @@
             const words=document.getElementById('catalog-search').value.split(/\s+/).map(clean).filter(Boolean);
             matches=catalog.filter(p=>(!activeCategoryId || p.dzial===activeCategoryId)
                 && (!activeSubcategoryId || p.podkategoria===activeSubcategoryId)
-                && words.every(w=>p.search.includes(w)||clean(grupy[p.podkategoria-1])===w));
+                && words.every(w=>p.search.includes(w)||clean(kategorie.find(k=>k.id===p.dzial)?.podkategorie.find(s=>parseInt(s)===p.podkategoria)?.replace(/^\d+\. /,"")||"")===w));
             observer.disconnect();
             shown=0;
             document.getElementById('products-grid').replaceChildren();
@@ -303,8 +306,8 @@
             const prod = catalog.find(p => p.id === prodId);
             if (!prod) return;
 
-            const badgeHtml = prod.badge ? `<span class="inline-block bg-brand-accent text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm ml-2 align-middle">${prod.badge}</span>` : '';
-            document.getElementById('modal-subtitle').innerHTML = `Dział ${prod.dzial} &middot; ${prod.wariantyTekst} ${badgeHtml}`;
+            const badgeHtml = prod.badges.map(label=>`<span class="inline-block bg-brand-accent text-black text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm ml-2 align-middle">${escapeText(label)}</span>`).join(' ');
+            document.getElementById('modal-subtitle').innerHTML = `Dział ${prod.dzial} &middot; ${escapeText(prod.wariantyTekst)} ${badgeHtml}`;
             document.getElementById('modal-title').textContent = prod.nazwa;
 
             const punkty = prod.opisLista.map(p => `
@@ -319,7 +322,7 @@
             ).join('');
 
             const rows = prod.tabelaWiersze.map(row => {
-                if (row[1] === '') {
+                if (row[1] === '' && row.slice(1).every(v=>!v)) {
                     return `<tr><td colspan="${prod.tabelaNaglowki.length}" class="px-5 py-2 text-center text-xs font-black text-amber-600 uppercase tracking-wider bg-amber-50 border-y border-amber-100">${escapeText(row[0])}</td></tr>`;
                 }
                 return `<tr class="hover:bg-gray-50 transition-colors">
@@ -327,11 +330,11 @@
                 </tr>`;
             }).join('');
 
-            const legendaHtml = prod.legenda ? `<div class="mt-6 p-4 bg-gray-50 rounded-xl border border-gray-200"><p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-2">Legenda:</p><ul class="text-xs text-gray-600 space-y-1">${prod.legenda.map(l => `<li><strong class="text-gray-900">${l.split(' – ')[0]}</strong> – ${l.split(' – ')[1]}</li>`).join('')}</ul></div>` : '';
+            const legendaHtml = prod.legenda?.length ? `<div class="mt-6 p-4 bg-gray-50 rounded-xl border border-gray-200"><p class="text-brand-accent text-xs font-bold tracking-widest uppercase mb-2">Legenda:</p><ul class="text-xs text-gray-600 space-y-1">${prod.legenda.map(l => `<li><strong class="text-gray-900">${escapeText(l.split(' – ')[0])}</strong>${l.includes(' – ')?' – '+escapeText(l.split(' – ').slice(1).join(' – ')):''}</li>`).join('')}</ul></div>` : '';
             const gabarytHtml = prod.gabaryt ? `<div class="mt-4 flex items-center gap-3 text-red-600 font-bold text-xs uppercase tracking-wider bg-red-50 p-3 rounded-xl border border-red-100 w-max"><img src="assets/images/gabaryt.png" alt="Gabaryt" class="h-8 w-auto mix-blend-multiply"><span>Przesyłka gabarytowa</span></div>` : '';
 
             document.getElementById('modal-body').innerHTML = `
-                <img class="w-full h-52 object-contain mb-6" src="assets/produkty/${prod.file}.png" alt="${escapeText(prod.nazwa)}">
+                <img class="w-full h-52 object-contain mb-6" src="${prod.full}" alt="${escapeText(prod.nazwa)}">
                 <ul class="space-y-2 mb-6">${punkty}</ul>
                 <div class="rounded-xl overflow-x-auto border border-gray-200 shadow-sm">
                     <table class="w-full text-left">
@@ -346,7 +349,8 @@
             const body=document.getElementById('modal-body');
             body.insertAdjacentHTML('beforeend',`
                 <a class="block text-sm font-bold mt-4" href="ksiazka.html?s=${prod.scan}">Katalog książkowy – strona ${prod.scan-13} →</a>
-                <a class="block text-sm font-bold mt-4" target="_blank" href="assets/produkty/${prod.file}.png">Otwórz zdjęcie →</a>`);
+                <a class="block text-sm font-bold mt-4" target="_blank" href="${prod.full}">Otwórz zdjęcie →</a>`);
+            if(!prod.scan)body.querySelector('a').remove();
             body.scrollTop=0;
             const backdrop = document.getElementById('modal-backdrop');
             const box = document.getElementById('modal-box');
@@ -395,7 +399,7 @@
             document.getElementById('products-grid').replaceChildren();
             buildProducts();
         }
-        const direct=catalog.find(p=>p.file.slice(3,9)===url.get('produkt'));
+        const direct=catalog.find(p=>p.id===url.get('produkt'))||catalog.find(p=>p.file.slice(3,9)===url.get('produkt'));
         if(direct)openModal(direct.id);
 
         document.getElementById('catalog-search').addEventListener('input', filterProducts);
