@@ -19,13 +19,26 @@ function say(text,err=false){
 }
 function report(x){say(x.message||String(x),true)}
 async function api(action,body={},file){
+ if(location.hostname.endsWith('.github.io'))throw Error('GitHub Pages wyświetla tylko podgląd strony. Panel wymaga PHP. Na komputerze uruchom Uruchom-panel.cmd i otwórz http://127.0.0.1:18875/admin.html. Na serwerze firmy użyj adresu domeny z obsługą PHP.');
  if(location.protocol==='file:')throw Error('Uruchom stronę przez serwer PHP. Panel nie zapisuje danych po otwarciu z dysku.');
  const headers={'X-PLX':'panel','X-CSRF':S.csrf||''};
  let payload;
  if(file){payload=new FormData();payload.set('file',file)}
  else {headers['Content-Type']='application/json';payload=JSON.stringify({...body,action,version:S.version})}
  const res=await fetch('panel.php'+(file?'?upload=1':''),{method:'POST',headers,body:payload,cache:'no-store'});
- const out=await res.json().catch(()=>({error:'Serwer nie zwrócił danych panelu. Sprawdź PHP 8.2+, HTTPS i limity przesyłania.'}));
+ const raw=await res.text();
+ let out;
+ try{out=JSON.parse(raw)}catch{
+    const status='HTTP '+res.status+' · '+location.host+'. ';
+    if(res.status===405||res.status===501)throw Error(status+'Serwer nie obsługuje żądania POST do panel.php. Jeśli używasz Live Server, uruchom Uruchom-panel.cmd i otwórz http://127.0.0.1:18875/admin.html.');
+    if(res.status===404)throw Error(status+'Nie znaleziono panel.php. Sprawdź, czy jest w tym samym katalogu co admin.html.');
+    if(res.status===403)throw Error(status+'Serwer odmówił dostępu do panel.php. Sprawdź reguły dostępu hostingu.');
+    if(res.status===413)throw Error(status+'Przesłane dane przekraczają limit serwera.');
+    if(res.status>=500)throw Error(status+'Błąd serwera podczas uruchamiania panel.php. Sprawdź dziennik błędów PHP.');
+    if(raw.trimStart().startsWith('<?php'))throw Error(status+'Serwer zwraca kod PHP zamiast go wykonywać. Włącz obsługę PHP przed publikacją.');
+    throw Error(status+(raw.trim()?'Zamiast danych panelu serwer zwrócił inny dokument. Sprawdź przekierowania dla panel.php.':'Pusta odpowiedź panel.php. Sprawdź dziennik błędów PHP.'));
+ }
+ if(!out||typeof out!=='object'||(action==='state'&&!out.csrf&&!out.error))throw Error('Nieprawidłowa odpowiedź panel.php z '+location.host+'.');
  if(!res.ok||out.error)throw Error(out.error||'Błąd serwera');
  if(file){S.media[out.file]=out.info;return out.file}
  S=out;work={...S.live};
@@ -36,7 +49,7 @@ function login(error){
  root.innerHTML=`<section class="center"><form class="login stack" id="login">${logo}<span class="kicker">Panel administracyjny</span>
  <h1>${error?'Połączenie z panelem':S.setup?'Pierwsze uruchomienie':'Zaloguj się'}</h1>
  ${error?`<p>${e(error.message)}</p>`:`${S.setup?'<p>Pobierz jednorazowy kod z pliku plx-private/aktywacja.txt na serwerze i utwórz konto właściciela.</p>'+field('Kod aktywacyjny','token','','password','required autocomplete="off"'):''}
- ${field('Login','login','','text','required autocomplete="username"')}
+ ${field('Nazwa użytkownika lub e-mail','login','','text','required autocomplete="username"')}
  ${field(S.setup?'Ustaw hasło (min. 12 znaków)':'Hasło','password','','password','required autocomplete="'+(S.setup?'new-password':'current-password')+'"')}
  <button class="primary">${S.setup?'Utwórz konto':'Zaloguj się'}</button>`}<a href="index.html">← Wróć na stronę</a></form></section>`;
  $('#login').onsubmit=async ev=>{ev.preventDefault();try{await api('login',values(ev.target));render()}catch(x){report(x)}};
@@ -266,7 +279,7 @@ function usersPage(b,tools){
 function account(action,id){
  const remove=action==='remove',own=action==='password';
  pop(remove?'Usuń konto '+id:own?'Zmień hasło':id?'Zmień konto':'Nowe konto',`<div class="stack">
- ${!remove&&!own?field('Login','login',id||'','text',id?'readonly':'required autocomplete="off"')+'<label>Rola<select name="role">'+option('editor','Redaktor',S.accounts[id])+option('admin','Administrator',S.accounts[id])+'</select></label>':''}
+ ${!remove&&!own?field('Nazwa użytkownika lub e-mail','login',id||'','text',id?'readonly':'required autocomplete="off"')+'<label>Rola<select name="role">'+option('editor','Redaktor',S.accounts[id])+option('admin','Administrator',S.accounts[id])+'</select></label>':''}
  ${remove?'':field('Nowe hasło (min. 12 znaków)','password','','password','required autocomplete="new-password" minlength="12"')}
  ${field('Potwierdź swoim obecnym hasłem','current','','password','required autocomplete="current-password"')}
  <p>Zmiany kont wchodzą w życie od razu.</p></div>`,f=>commit(action,{login:id,...values(f)},'Zaktualizowano konto'),remove?'Usuń konto':'Zapisz teraz');
@@ -328,5 +341,18 @@ document.addEventListener('click',async ev=>{
 document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('aside'))$('aside.open')?.classList.remove('open')});
 (async()=>{
  if(window!==top)return login(Error('Otwórz panel bezpośrednio w przeglądarce.'));
+ if(location.protocol==='file:'){
+    const local='http://127.0.0.1:18875/';
+    try{
+        const res=await fetch(local+'panel.php?previewCheck=1',{credentials:'omit',signal:AbortSignal.timeout(1800)});
+        if(res.ok&&(await res.json()).preview==='plx-local'){
+            location.replace(local+'admin.html');
+            return;
+        }
+    }catch{}
+    login(Error('Otwierasz stronę z dysku. Uruchom Uruchom-panel.cmd z folderu PLX i zostaw jego okno otwarte. Gdy pojawi się adres serwera, kliknij poniżej.'));
+    $('#login p').insertAdjacentHTML('afterend','<a class="btn primary" href="'+local+'admin.html">Otwórz panel lokalny</a>');
+    return;
+ }
  try{await api('state');render()}catch(x){login(x)}
 })();

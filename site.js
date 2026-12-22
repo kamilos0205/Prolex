@@ -51,9 +51,6 @@ const PLX = (()=>{
     };
     if(c.people?.length)address[0].parentElement.insertAdjacentHTML('afterend',c.people.map(x=>'<div class="border border-white/10 rounded-2xl p-6"><strong class="text-brand-accent">'+esc(x.name)+'</strong><p class="text-white">'+esc(x.role)+'</p><a class="block text-white" href="tel:'+String(x.phone).replace(/[^\d+]/g,'')+'">'+esc(x.phone)+'</a><a class="text-white" href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a></div>').join(''));
     if(data.news?.length)document.querySelector('#o-nas').insertAdjacentHTML('beforebegin','<section class="py-24 max-w-7xl mx-auto px-6"><h2 class="text-4xl font-black mb-7">Aktualności</h2><div class="grid md:grid-cols-2 gap-6">'+data.news.map(x=>'<article class="p-6 rounded-2xl border"><strong class="text-brand-accent">'+esc(x.date)+'</strong><h3 class="font-black text-2xl my-3">'+esc(x.title)+'</h3><p style="white-space:pre-line">'+esc(x.body)+'</p></article>').join('')+'</div></section>');
-    document.querySelector('footer img').addEventListener('click',e=>{
-        if(e.ctrlKey&&e.altKey&&e.button===0){e.preventDefault();location.href='admin.html'}
-    });
  }
  function merge(changes,editing=false){
     const rows=new Map();

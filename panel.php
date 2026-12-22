@@ -50,6 +50,11 @@ if(isset($_GET['page'])){
 $secure=isset($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off';
 $local=in_array($_SERVER['REMOTE_ADDR'],['::1','127.0.0.1'],true)&&in_array(parse_url('http://'.$_SERVER['HTTP_HOST'],PHP_URL_HOST),['localhost','127.0.0.1','[::1]'],true);
 if(!$secure&&!$local)fail('Panel wymaga HTTPS.',403);
+// Tylko lokalny podgląd z pliku. Bez sesji i bez dostępu do danych.
+if($local && $_SERVER['REQUEST_METHOD']==='GET' && isset($_GET['previewCheck'])){
+    if(($_SERVER['HTTP_ORIGIN']??'')==='null')header('Access-Control-Allow-Origin: null');
+    reply(['preview'=>'plx-local']);
+}
 session_name('PLXAdmin');
 ini_set('session.use_strict_mode','1');
 session_set_cookie_params(['path'=>'/','secure'=>$secure,'httponly'=>true,'samesite'=>'Strict']);
@@ -95,7 +100,13 @@ if(!$users&&!file_exists("$dir/aktywacja.txt")){
 if($action!=='state'&&!hash_equals($_SESSION['csrf'],$_SERVER['HTTP_X_CSRF']??''))fail('Odśwież panel i zaloguj się ponownie.',403);
 function credentials($b){
     $id=strtolower(trim($b['login']??''));$pass=$b['password']??'';
-    if(!preg_match('/^[a-z][a-z0-9._-]{2,49}$/D',$id)||strlen($pass)<12||strlen($pass)>72)fail('Login od 3 do 50 znaków, zaczynający się literą. Hasło od 12 do 72 bajtów.');
+    if(str_contains($id,'@')){
+        if(!filter_var($id,FILTER_VALIDATE_EMAIL)||str_contains($id,':'))fail('Sprawdź adres e-mail lub użyj nazwy użytkownika.');
+    }elseif(!preg_match('/^[a-z][a-z0-9._-]{2,49}$/D',$id)){
+        fail('Podaj e-mail lub nazwę użytkownika (3–50 znaków). Nazwę zacznij literą A–Z. Możesz też użyć cyfr, kropki, myślnika i podkreślenia.');
+    }
+    if(strlen($pass)>72)fail('Hasło jest za długie. Skróć je do 72 bajtów. Polskie litery zajmują po 2 bajty.');
+    if(preg_match_all('/./us',$pass)<12)fail('Hasło musi mieć co najmniej 12 znaków.');
     return [$id,['hash'=>password_hash($pass,PASSWORD_DEFAULT),'role'=>($b['role']??'')==='admin'?'admin':'editor','stamp'=>bin2hex(random_bytes(12))]];
 }
 if($action==='login'){

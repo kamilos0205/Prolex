@@ -1,7 +1,7 @@
 // Publiczne strony działają również z samych plików. Podgląd pobiera szkic z panelu.
 (() => {
     const page=document.currentScript.dataset.page;
-    if(page==='admin')return;
+    if(page==='admin'||location.hostname.endsWith('.github.io'))return;
     if(parent!==window){
         try {
             if(parent.PLX_PREVIEW){
